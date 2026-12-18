@@ -1,0 +1,66 @@
+name: Deploy Frontend to AWS
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "frontend/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: frontend-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Validate repository variables
+        env:
+          AWS_REGION_VALUE: ${{ vars.AWS_REGION }}
+          AWS_ROLE_ARN_VALUE: ${{ vars.AWS_ROLE_ARN }}
+          S3_BUCKET_VALUE: ${{ vars.S3_BUCKET }}
+          CLOUDFRONT_DISTRIBUTION_ID_VALUE: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+          CLOUDFRONT_URL_VALUE: ${{ vars.CLOUDFRONT_URL }}
+        run: |
+          test -n "$AWS_REGION_VALUE" || { echo "Missing repository variable: AWS_REGION"; exit 1; }
+          test -n "$AWS_ROLE_ARN_VALUE" || { echo "Missing repository variable: AWS_ROLE_ARN"; exit 1; }
+          test -n "$S3_BUCKET_VALUE" || { echo "Missing repository variable: S3_BUCKET"; exit 1; }
+          test -n "$CLOUDFRONT_DISTRIBUTION_ID_VALUE" || { echo "Missing repository variable: CLOUDFRONT_DISTRIBUTION_ID"; exit 1; }
+          test -n "$CLOUDFRONT_URL_VALUE" || { echo "Missing repository variable: CLOUDFRONT_URL"; exit 1; }
+
+      - name: Configure AWS credentials with GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: github-frontend-deploy
+
+      - name: Show AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Deploy frontend to S3
+        run: |
+          aws s3 sync frontend/ "s3://${{ vars.S3_BUCKET }}" \
+            --delete \
+            --only-show-errors
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --paths "/*"
+
+      - name: Show website URL
+        run: |
+          echo "Website: ${{ vars.CLOUDFRONT_URL }}"

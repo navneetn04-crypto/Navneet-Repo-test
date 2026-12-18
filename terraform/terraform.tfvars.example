@@ -1,0 +1,24 @@
+project_name = "frontend-cicd-demo"
+aws_region   = "eu-north-1"
+
+# GitHub repository identity.
+github_owner  = "YOUR_GITHUB_USERNAME_OR_ORG"
+github_repo   = "frontend-cicd-demo"
+github_branch = "main"
+
+# Current GitHub OIDC subject format uses immutable numeric IDs for new repositories.
+# Get them with:
+#   gh api users/YOUR_GITHUB_USERNAME --jq '.id'
+#   gh api repos/YOUR_GITHUB_USERNAME/frontend-cicd-demo --jq '.id'
+github_owner_id = "YOUR_NUMERIC_OWNER_ID"
+github_repo_id  = "YOUR_NUMERIC_REPOSITORY_ID"
+
+# Keep true only if this AWS account does not already have the GitHub OIDC provider.
+create_github_oidc_provider = true
+
+# If the provider already exists, use:
+# create_github_oidc_provider       = false
+# existing_github_oidc_provider_arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+
+# Beginner-friendly default: create repository variables with the supplied helper script.
+manage_github_actions_variables = false
